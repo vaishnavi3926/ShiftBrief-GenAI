@@ -1,0 +1,30 @@
+{
+  "scope": "A",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "draft": "[Q03: Scratch on Bracket (Night) - Scratches detected; Flags set to 8 units. Pending review.] [Q01: Scratch on Bracket (Day) - Scratches detected; Flags set to 6 units. Requested photos by Quality Team.]",
+  "evidence": [
+    {
+      "id": "Q03",
+      "line": "A",
+      "shift": "Night",
+      "part": "Bracket",
+      "issue": "Scratch",
+      "flags": 8,
+      "units": 80,
+      "note": "Photos received. Quality review pending."
+    },
+    {
+      "id": "Q01",
+      "line": "A",
+      "shift": "Day",
+      "part": "Bracket",
+      "issue": "Scratch",
+      "flags": 6,
+      "units": 120,
+      "note": "Quality team requested photos."
+    }
+  ],
+  "missing": [],
+  "unknown": [],
+  "status": "Unverified draft"
+}

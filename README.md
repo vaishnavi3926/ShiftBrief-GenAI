@@ -20,6 +20,19 @@ A Python and SQL project that turns batch inspection records into a shift handov
 
 Line A had a 2.45 percentage point higher flag rate in this sample. The records cannot establish why.
 
+## Colab run | Line A
+
+[View the original model output and source records](handover.json)
+
+Qwen2.5-0.5B-Instruct drafted a handover for the two open Line A reviews. All six notebook checks passed. The draft cited both expected IDs and introduced no unknown IDs.
+
+| Batch | Inspection record | Review of the draft |
+|---|---|---|
+| Q03 · Night | 8 of 80 brackets flagged for scratches | Correct count and pending review. The draft omitted that photos had arrived. |
+| Q01 · Day | 6 of 120 brackets flagged for scratches | Correct count and request for photos. |
+
+The two open batches account for 14 of the 17 flagged units on Line A. The other three belong to closed reviews. The reference check detects missing batch IDs but cannot detect a missing detail within a cited record.
+
 ## Design
 
 - SQLite rejects impossible flag counts and duplicate batch IDs. SQL calculates rates across all batches and retrieves open reviews for the selected line.
