@@ -1,0 +1,84 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ShiftBrief | Quality desk</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f5;color:#122f40;font:16px/1.5 system-ui}main,header{max-width:1000px;margin:auto;padding:20px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{font-weight:750}small,label{font-size:12px;font-weight:650;letter-spacing:.05em}header small{color:#536772}section,article{background:white;border:1px solid #d9e4e7;border-radius:16px;padding:22px;margin-bottom:15px}section:first-child{background:#103444;color:white}h1,h2,p{margin:0 0 10px}h1{font-size:clamp(25px,4vw,36px);letter-spacing:-.04em}h2{font-size:20px}input,button,select{border:1px solid #c8dadd;border-radius:9px;padding:11px;font:inherit;background:white;color:#123444}button,select{cursor:pointer}button:hover{filter:brightness(.93)}input{flex:1;min-width:0;width:100%}form{display:flex;gap:8px;margin:15px 0}form button{background:#7be3c8;border:none;font-weight:bold}#examples button{font-size:13px;color:white;background:#244859;border-color:#426070;padding:6px 11px;margin:3px 4px 3px 0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}article{padding:15px}strong{display:block;font-size:28px}#answer{white-space:pre-wrap;margin-top:15px}#status{color:#086852}#records div{padding:13px 0;border-top:1px solid #e0e7eb}b{color:#086852}footer{color:#4e6570;font-size:14px}button:disabled{opacity:.6} @media(max-width:550px){main,header{padding:12px}section{padding:15px}article{padding:9px}strong{font-size:21px}small{font-size:11px}.grid{gap:5px}form{flex-wrap:wrap}input{flex-basis:100%}}
+</style>
+<header>◩ &nbsp; ShiftBrief <small>QUALITY DESK &nbsp; / &nbsp; SYNTHETIC DATA</small></header>
+<main><section><div class="row"><small>ASSEMBLY &nbsp; / &nbsp; 18 JUN 2026</small><select aria-label="Answer mode" id="mode"><option value="demo">Offline summary</option><option value="ai">Local GenAI</option></select></div>
+<h1>What needs attention?</h1>
+<form><input id="q" aria-label="Inspection question" maxlength="350" required value="Draft a shift handover for Line A"><button>Review records</button></form>
+<div id="examples"></div></section>
+<div class="grid"><article><small>Inspected</small><strong id="units"></strong></article><article><small>Flagged</small><strong id="flags"></strong></article><article><small>Flag rate</small><strong id="rate"></strong></article></div>
+<section><div class="row"><small id="status"></small><button id="save">Save brief ↓</button></div><div id="answer" aria-live="polite"></div></section>
+<section><h2>Supporting records</h2><div id="records"></div></section>
+<footer>Training project · Each record covers a separate batch. A flag means the unit needs review. Check every draft against the records. No release or repair decisions.</footer></main>
+<script>
+const batches=[
+['Q01','A','Day','Bracket','Scratch',120,6,'Open','Quality team requested photos.'],
+['Q02','A','Day','Panel','Dent',100,2,'Closed','Review completed and documented.'],
+['Q03','A','Night','Bracket','Scratch',80,8,'Open','Photos received. Quality review pending.'],
+['Q04','A','Night','Panel','Label mismatch',100,1,'Closed','Label review documented.'],
+['Q05','B','Day','Panel','Dent',150,3,'Open','Awaiting inspection notes.'],
+['Q06','B','Day','Bracket','Scratch',100,1,'Closed','Review completed and documented.'],
+['Q07','B','Night','Panel','Dent',100,5,'Open','Quality team requested photos.'],
+['Q08','B','Night','Bracket','Label mismatch',150,0,'Closed','No flags recorded.']
+].map(([id,line,shift,part,issue,units,flags,status,note])=>({id,line,shift,part,issue,units,flags,status,note}))
+const $=id=>document.getElementById(id)
+function retrieve(query){
+ const q=query.toLowerCase()
+ const groups=[['line',['A','B']],['shift',['Day','Night']],['part',['Bracket','Panel']],['issue',['Scratch','Dent','Label mismatch']],['status',['Open','Closed']],['id',batches.map(r=>r.id)]]
+ let rows=batches, filtered=false
+ for(const [field,values] of groups){
+  const matches=values.filter(v=>new RegExp('\\b'+(field==='line'?'line[ -]*':'')+(v==='Label mismatch'?'label':v)+'(es|s)?\\b','i').test(q))
+  if(matches.length){filtered=true;rows=rows.filter(r=>matches.includes(r[field]))}
+ }
+ if(/\bline[ -]+[c-z]\b|\bq\d+\b/.test(q.replace(/\bq0[1-8]\b/g,'')))return []
+ return filtered||/handover|summary|brief|all batches|compare lines|flag rate/.test(q)?rows:[]
+}
+function metrics(rows){
+ const sum=k=>rows.reduce((s,r)=>s+r[k],0), units=sum('units'),flags=sum('flags')
+ return {units,flags,rate:units?(100*flags/units).toFixed(2)+'%':'—'}
+}
+let brief=''
+async function review(e){
+ e?.preventDefault()
+ const question=$('q').value.trim(),rows=retrieve(question),stats=metrics(rows)
+ for(const key in stats)$(key).textContent=stats[key]
+ $('records').replaceChildren()
+ for(const r of rows){
+  const el=document.createElement('div'),head=document.createElement('b')
+  head.textContent=r.id+' · Line '+r.line+' · '+r.shift+' · '+r.part+' · '+r.status
+  el.append(head,document.createElement('br'),r.issue+' — '+r.flags+' of '+r.units+' flagged. '+r.note)
+  $('records').append(el)
+ }
+ let result='No matching evidence. Try a line, shift, part, issue or record ID.',label='OFFLINE SUMMARY'
+ if(rows.length){
+  const open=rows.filter(r=>r.status==='Open')
+  result=rows.length+' batches reviewed. '+stats.flags+' of '+stats.units+' units flagged ('+stats.rate+').'
+  for(const line of new Set(rows.map(r=>r.line))){
+   const m=metrics(rows.filter(r=>r.line===line))
+   result+='\nLine '+line+' — '+m.flags+' of '+m.units+' ('+m.rate+').'
+  }
+  result+='\n\nOpen reviews ('+open.length+')\n'+(open.map(r=>'['+r.id+'] '+r.issue+' · '+r.note).join('\n')||'None in these records.')
+  if($('mode').value==='ai'){
+   $('status').textContent='GENERATING LOCAL DRAFT';$('answer').textContent='Reading selected records…'
+   document.querySelectorAll('input,button,select').forEach(el=>el.disabled=true)
+   try{
+    if(location.protocol==='file:')throw Error()
+    const res=await fetch('/brief',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,rows,summary:result})})
+    if(!res.ok)throw Error()
+    result=(await res.json()).answer;label='GENAI DRAFT · VERIFY AGAINST RECORDS'
+   }catch{label='OFFLINE SUMMARY · AI UNAVAILABLE';result+='\n\nFor GenAI, start Ollama and server.py as described in README.md and open the local server address. Check that the model is installed.'}
+   finally{document.querySelectorAll('input,button,select').forEach(el=>el.disabled=false)}
+  }
+ }
+ $('status').textContent=label;$('answer').textContent=result
+ brief='ShiftBrief | Synthetic data | 18 Jun 2026\n'+question+'\n'+label+'\n'+result+'\n\n'+$('records').innerText
+}
+for(const query of ['Compare lines','Open scratches','Night shift','Draft a shift handover for Line A']){
+ const button=document.createElement('button');button.textContent=query;button.onclick=()=>{$('q').value=query;review()};$('examples').append(button)
+}
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([brief],{type:'text/plain'}));a.download='ShiftBrief.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+document.querySelector('form').onsubmit=review
+$('mode').onchange=()=>review()
+review()
+</script></html>
